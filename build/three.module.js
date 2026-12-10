@@ -16966,13 +16966,19 @@ class WebGLRenderer {
 
 			}
 
+			const options = scene.userData.transmissionRenderTargetOptions;
+			const activeViewport = camera.viewport || _currentViewport;
+			const width = options && options.width !== undefined && options.width !== null ? options.width : activeViewport.z * _this.transmissionResolutionScale;
+			const height = options && options.height !== undefined && options.height !== null ? options.height : activeViewport.w * _this.transmissionResolutionScale;
+			const samples = options && options.samples !== undefined && options.samples !== null ? options.samples : 4;
+
 			if ( currentRenderState.state.transmissionRenderTarget[ camera.id ] === undefined ) {
 
-				currentRenderState.state.transmissionRenderTarget[ camera.id ] = new WebGLRenderTarget( 1, 1, {
+				currentRenderState.state.transmissionRenderTarget[ camera.id ] = new WebGLRenderTarget( width, height, {
 					generateMipmaps: true,
 					type: ( extensions.has( 'EXT_color_buffer_half_float' ) || extensions.has( 'EXT_color_buffer_float' ) ) ? HalfFloatType : UnsignedByteType,
 					minFilter: LinearMipmapLinearFilter,
-					samples: 4,
+					samples: samples,
 					stencilBuffer: stencil,
 					resolveDepthBuffer: false,
 					resolveStencilBuffer: false,
@@ -16993,8 +16999,15 @@ class WebGLRenderer {
 
 			const transmissionRenderTarget = currentRenderState.state.transmissionRenderTarget[ camera.id ];
 
-			const activeViewport = camera.viewport || _currentViewport;
-			transmissionRenderTarget.setSize( activeViewport.z * _this.transmissionResolutionScale, activeViewport.w * _this.transmissionResolutionScale );
+			if ( transmissionRenderTarget.samples !== samples ) {
+
+				// Release attachments before changing their multisampling configuration.
+				transmissionRenderTarget.dispose();
+				transmissionRenderTarget.samples = samples;
+
+			}
+
+			transmissionRenderTarget.setSize( width, height );
 
 			//
 
